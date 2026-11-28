@@ -109,7 +109,7 @@ fun AbgScreen(
             subtitle = result?.pcgReference ?: "Enter pH, PCO2 & HCO3⁻",
             accentColor = accentColor,
             warningText = if (result?.metAcidosisVentAlert == true) {
-                "PCG 7.33.5.2 Trigger (pH < 7.25 or AG > 16): Target ETCO2 25–30 mmHg (never < 25), VE 120 mL/kg/min, avoid APV/PRVC."
+                "Metabolic Acidosis Trigger (pH < 7.25 or AG > 16): Target ETCO2 25–30 mmHg (never < 25), VE 120 mL/kg/min, use PCV+ / SIMV+."
             } else null,
             isCriticalWarning = result?.metAcidosisVentAlert == true,
             metrics = listOf(
@@ -332,8 +332,8 @@ fun AbgScreen(
             }
         }
 
-        // Compact PCG Reference Ranges Footer
-        ClinicalSectionCard(title = "Air Methods PCG Table 4.20 Reference") {
+        // Compact Reference Ranges Footer
+        ClinicalSectionCard(title = "Blood Gas Reference Ranges") {
             Text(
                 text = "ART: pH 7.35–7.46 | PCO2 36–46 | HCO3 23–29 | PO2 74–109\n" +
                     "VEN: pH 7.33–7.40 | PCO2 40–52 | HCO3 25–30 | PO2 25–44\n" +

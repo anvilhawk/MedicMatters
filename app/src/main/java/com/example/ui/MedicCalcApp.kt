@@ -1,5 +1,7 @@
 package com.example.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Backspace
+import androidx.compose.material.icons.automirrored.outlined.CallSplit
+import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Info
@@ -37,7 +41,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Vaccines
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.rounded.Air
-import androidx.compose.material.icons.rounded.LocalHospital
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Psychology
@@ -46,6 +50,7 @@ import androidx.compose.material.icons.rounded.Vaccines
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,8 +68,10 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +80,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -81,14 +89,17 @@ import com.example.domain.MedicMath
 import com.example.domain.MedicTab
 import com.example.domain.VentSubMode
 import com.example.ui.screens.AbgScreen
+import com.example.ui.screens.AgencyProfilePickerDialog
 import com.example.ui.screens.DripScreen
 import com.example.ui.screens.GcsScreen
 import com.example.ui.screens.IbwScreen
 import com.example.ui.screens.OxygenScreen
 import com.example.ui.screens.SettingsProtocolCategory
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.StartupDisclaimerDialog
 import com.example.ui.screens.SyringeScreen
 import com.example.ui.screens.VentScreen
+import com.example.ui.screens.YsiteScreen
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.MedicCalcTheme
 import kotlinx.coroutines.launch
@@ -102,25 +113,41 @@ fun MedicCalcApp(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val mainScrollState = rememberScrollState()
+    var showProfilePicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.activeTab) {
         mainScrollState.scrollTo(0)
     }
 
-    MedicCalcTheme(darkTheme = uiState.isNightMode) {
+    MedicCalcTheme(
+        darkTheme = uiState.isNightMode,
+        appColorScheme = uiState.colorScheme
+    ) {
         if (uiState.showSettings) {
             SettingsScreen(
                 dripPresets = uiState.drip.presets,
                 syringePresets = uiState.syringe.presets,
+                profiles = uiState.profiles,
+                activeProfile = uiState.activeProfile,
+                colorScheme = uiState.colorScheme,
+                isNightMode = uiState.isNightMode,
+                disclaimerPermanentlyAccepted = uiState.disclaimerPermanentlyAccepted,
                 initialCategory = if (uiState.activeTab == MedicTab.SYRINGE) {
                     SettingsProtocolCategory.SYRINGE
                 } else {
                     SettingsProtocolCategory.DRIPS
                 },
+                onSelectColorScheme = viewModel::setColorScheme,
+                onSetNightMode = viewModel::setNightMode,
+                onOpenDisclaimer = viewModel::openStartupDisclaimer,
                 onSaveDrip = viewModel::saveDripProtocol,
                 onDeleteDrip = viewModel::deleteDripProtocol,
                 onSaveSyringe = viewModel::saveSyringeProtocol,
                 onDeleteSyringe = viewModel::deleteSyringeProtocol,
+                onSwitchProfile = viewModel::switchProfile,
+                onCreateProfile = viewModel::createProfile,
+                onUpdateProfile = viewModel::updateProfile,
+                onDeleteProfile = viewModel::deleteProfile,
                 onResetDefaults = viewModel::resetProtocolsToDefaults,
                 onBack = { viewModel.setShowSettings(false) }
             )
@@ -134,87 +161,98 @@ fun MedicCalcApp(
                 containerColor = MaterialTheme.colorScheme.background,
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 topBar = {
-                    TopAppBar(
-                        title = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.LocalHospital,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                                Column {
+                    Column {
+                        TopAppBar(
+                            title = {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         text = stringResource(R.string.app_name),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Text(
-                                        text = "EMS Field Reference",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    Surface(
+                                        onClick = { showProfilePicker = true },
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        modifier = Modifier.testTag("header_profile_selector")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Text(
+                                                text = uiState.activeProfile?.name ?: "Default Agency",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            Icon(
+                                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                                contentDescription = "Switch agency profile",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            actions = {
+                                IconButton(
+                                    onClick = { viewModel.clearActiveTab() },
+                                    modifier = Modifier.testTag("action_clear_tab")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.Backspace,
+                                        contentDescription = stringResource(R.string.action_clear)
                                     )
                                 }
-                            }
-                        },
-                        actions = {
-                            IconButton(
-                                onClick = { viewModel.clearActiveTab() },
-                                modifier = Modifier.testTag("action_clear_tab")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.Backspace,
-                                    contentDescription = stringResource(R.string.action_clear)
-                                )
-                            }
-                            IconButton(
-                                onClick = { viewModel.toggleNightMode() },
-                                modifier = Modifier.testTag("action_toggle_night_mode")
-                            ) {
-                                Icon(
-                                    imageVector = if (uiState.isNightMode) {
-                                        Icons.Outlined.LightMode
-                                    } else {
-                                        Icons.Outlined.DarkMode
-                                    },
-                                    contentDescription = stringResource(R.string.toggle_night_mode)
-                                )
-                            }
-                            IconButton(
-                                onClick = { viewModel.setShowSettings(true) },
-                                modifier = Modifier.testTag("action_settings")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Settings,
-                                    contentDescription = stringResource(R.string.open_protocol_settings)
-                                )
-                            }
-                            IconButton(
-                                onClick = { viewModel.setShowFormulaDialog(true) },
-                                modifier = Modifier.testTag("action_clinical_info")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Info,
-                                    contentDescription = stringResource(R.string.open_clinical_info)
-                                )
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            titleContentColor = MaterialTheme.colorScheme.onBackground
+                                IconButton(
+                                    onClick = { viewModel.toggleNightMode() },
+                                    modifier = Modifier.testTag("action_toggle_night_mode")
+                                ) {
+                                    Icon(
+                                        imageVector = if (uiState.isNightMode) {
+                                            Icons.Outlined.LightMode
+                                        } else {
+                                            Icons.Outlined.DarkMode
+                                        },
+                                        contentDescription = stringResource(R.string.toggle_night_mode)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { viewModel.setShowSettings(true) },
+                                    modifier = Modifier.testTag("action_settings")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Settings,
+                                        contentDescription = stringResource(R.string.open_protocol_settings)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { viewModel.setShowFormulaDialog(true) },
+                                    modifier = Modifier.testTag("action_clinical_info")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Info,
+                                        contentDescription = stringResource(R.string.open_clinical_info)
+                                    )
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                titleContentColor = MaterialTheme.colorScheme.onSurface
+                            )
                         )
-                    )
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    }
                 },
                 bottomBar = {
                     if (!useNavigationRail) {
@@ -379,6 +417,7 @@ fun MedicCalcApp(
                                 MedicTab.VENT -> VentScreen(
                                     state = uiState.vent,
                                     onSubModeChange = viewModel::setVentSubMode,
+                                    onPressureModeChange = viewModel::setVentPressureMode,
                                     onStrategyChange = viewModel::setVentStrategy,
                                     onUseDirectWeightChange = viewModel::setVentUseDirectWeight,
                                     onSexChange = viewModel::setVentSex,
@@ -408,6 +447,16 @@ fun MedicCalcApp(
                                     onTiSecChange = viewModel::setVentTiSec,
                                     onP01Change = viewModel::setVentP01
                                 )
+
+                                MedicTab.YSITE -> YsiteScreen(
+                                    state = uiState.ysite,
+                                    onToggleDrug = viewModel::toggleYsiteDrug,
+                                    onRemoveDrug = viewModel::removeYsiteDrug,
+                                    onApplyQuickPair = viewModel::applyYsiteQuickPair,
+                                    onClearSelection = viewModel::clearYsiteSelection,
+                                    onSearchQueryChange = viewModel::setYsiteSearchQuery,
+                                    onCategoryChange = viewModel::setYsiteCategory
+                                )
                             }
                         }
                     }
@@ -419,7 +468,26 @@ fun MedicCalcApp(
                     onDismiss = { viewModel.setShowFormulaDialog(false) }
                 )
             }
+
+            if (showProfilePicker) {
+                AgencyProfilePickerDialog(
+                    profiles = uiState.profiles,
+                    activeProfile = uiState.activeProfile,
+                    onSelectProfile = viewModel::switchProfile,
+                    onCreateProfile = viewModel::createProfile,
+                    onUpdateProfile = viewModel::updateProfile,
+                    onDeleteProfile = viewModel::deleteProfile,
+                    onDismiss = { showProfilePicker = false }
+                )
+            }
         }
+        }
+
+        if (uiState.showStartupDisclaimer) {
+            StartupDisclaimerDialog(
+                initiallySuppressed = uiState.disclaimerPermanentlyAccepted,
+                onAccept = viewModel::acceptStartupDisclaimer
+            )
         }
     }
 }
@@ -431,62 +499,70 @@ private fun ScrollableMedicBottomBar(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 4.dp,
-        shadowElevation = 6.dp
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MedicTab.entries.forEach { tab ->
-                val selected = activeTab == tab
-                Surface(
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .widthIn(min = 66.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { onSelectTab(tab) }
-                        .testTag("nav_tab_${tab.name.lowercase()}"),
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        Color.Transparent
-                    }
-                ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MedicTab.entries.forEach { tab ->
+                    val selected = activeTab == tab
                     Column(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .widthIn(min = 66.dp)
+                            .clickable { onSelectTab(tab) }
+                            .testTag("nav_tab_${tab.name.lowercase()}"),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = tabIcon(tab, selected),
-                            contentDescription = tab.label,
-                            tint = if (selected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(22.dp)
+                        Box(
+                            modifier = Modifier
+                                .width(32.dp)
+                                .height(2.5.dp)
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+                                )
                         )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = tab.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                        Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = tabIcon(tab, selected),
+                                contentDescription = tab.label,
+                                tint = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.size(21.dp)
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }
@@ -502,6 +578,7 @@ private fun tabIcon(tab: MedicTab, selected: Boolean): ImageVector = when (tab) 
     MedicTab.GCS -> if (selected) Icons.Rounded.Psychology else Icons.Outlined.Psychology
     MedicTab.ABG -> if (selected) Icons.Rounded.Science else Icons.Outlined.Science
     MedicTab.VENT -> if (selected) Icons.Rounded.MonitorHeart else Icons.Outlined.MonitorHeart
+    MedicTab.YSITE -> if (selected) Icons.AutoMirrored.Rounded.CallSplit else Icons.AutoMirrored.Outlined.CallSplit
 }
 
 @Composable
@@ -531,7 +608,8 @@ private fun ClinicalFormulaDialog(onDismiss: () -> Unit) {
                 FormulaLine("ABG / Gap", "Winter's: PaCO2 = 1.5×HCO3 + 8 ± 2 | AG = Na − Cl − HCO3")
                 FormulaLine("Vent Setup", "RR = VE ÷ VT | VE 100 (Norm), 120 (Acid), 150/200 (Peds)")
                 FormulaLine("Vent Mechanics", "Cstat = VTE÷(Pplat−PEEP) | Min TE = 3×RCexp | PIP−Pplat > 5")
-                FormulaLine("Protocol Ref", "Air Methods PCG Rev 10 (11/03/2023) Adult & Peds")
+                FormulaLine("Y-Site Safety", "Unverified or incompatible pairs require dedicated lumen or 10 mL NS flush")
+                FormulaLine("Protocol Defaults", "Built-in Adult & Pediatric EMS defaults (customizable per agency in Settings)")
             }
         },
         confirmButton = {

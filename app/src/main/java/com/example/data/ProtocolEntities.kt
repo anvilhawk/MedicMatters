@@ -1,17 +1,39 @@
 package com.example.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.example.domain.AgencyProfile
 import com.example.domain.DoseRateUnit
 import com.example.domain.DripMode
 import com.example.domain.DripPreset
 import com.example.domain.MedicationUnit
+import com.example.domain.OxygenCylinder
 import com.example.domain.SyringePreset
 import com.example.domain.TimeUnit
+import com.example.domain.VentPressureMode
+import com.example.domain.WeightUnit
 
-@Entity(tableName = "drip_protocols")
+@Entity(tableName = "agency_profiles")
+data class AgencyProfileEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val name: String,
+    val defaultDropFactor: Int = 60,
+    val safeResidualPsi: Double = 200.0,
+    val defaultOxygenCylinderName: String = OxygenCylinder.D.name,
+    val defaultWeightUnitName: String = WeightUnit.KG.name,
+    val defaultVentPressureModeName: String = VentPressureMode.PCV_PLUS.name,
+    val defaultVentVtMlPerKg: Double = 7.0
+)
+
+@Entity(
+    tableName = "drip_protocols",
+    indices = [Index(value = ["profileId"])]
+)
 data class DripProtocolEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    @ColumnInfo(defaultValue = "1") val profileId: Long = 1L,
     val sortOrder: Int = 0,
     val name: String,
     val subtitle: String,
@@ -36,9 +58,13 @@ data class DripProtocolEntity(
     val protocolNotes: String?
 )
 
-@Entity(tableName = "syringe_protocols")
+@Entity(
+    tableName = "syringe_protocols",
+    indices = [Index(value = ["profileId"])]
+)
 data class SyringeProtocolEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    @ColumnInfo(defaultValue = "1") val profileId: Long = 1L,
     val sortOrder: Int = 0,
     val name: String,
     val detail: String,
@@ -60,6 +86,28 @@ data class SyringeProtocolEntity(
     val maxSingleDose: Double?,
     val maxSingleUnitName: String?,
     val protocolNotes: String?
+)
+
+fun AgencyProfileEntity.toDomain(): AgencyProfile = AgencyProfile(
+    id = id,
+    name = name,
+    defaultDropFactor = defaultDropFactor,
+    safeResidualPsi = safeResidualPsi,
+    defaultOxygenCylinder = enumValueOrDefault(defaultOxygenCylinderName, OxygenCylinder.D),
+    defaultWeightUnit = enumValueOrDefault(defaultWeightUnitName, WeightUnit.KG),
+    defaultVentPressureMode = enumValueOrDefault(defaultVentPressureModeName, VentPressureMode.PCV_PLUS),
+    defaultVentVtMlPerKg = defaultVentVtMlPerKg
+)
+
+fun AgencyProfile.toEntity(): AgencyProfileEntity = AgencyProfileEntity(
+    id = id,
+    name = name,
+    defaultDropFactor = defaultDropFactor,
+    safeResidualPsi = safeResidualPsi,
+    defaultOxygenCylinderName = defaultOxygenCylinder.name,
+    defaultWeightUnitName = defaultWeightUnit.name,
+    defaultVentPressureModeName = defaultVentPressureMode.name,
+    defaultVentVtMlPerKg = defaultVentVtMlPerKg
 )
 
 fun DripProtocolEntity.toPreset(): DripPreset = DripPreset(
@@ -88,8 +136,12 @@ fun DripProtocolEntity.toPreset(): DripPreset = DripPreset(
     protocolNotes = protocolNotes
 )
 
-fun DripPreset.toEntity(sortOrderOverride: Int = sortOrder): DripProtocolEntity = DripProtocolEntity(
+fun DripPreset.toEntity(
+    profileId: Long = 1L,
+    sortOrderOverride: Int = sortOrder
+): DripProtocolEntity = DripProtocolEntity(
     id = id,
+    profileId = profileId,
     sortOrder = sortOrderOverride,
     name = name,
     subtitle = subtitle,
@@ -139,8 +191,12 @@ fun SyringeProtocolEntity.toPreset(): SyringePreset = SyringePreset(
     protocolNotes = protocolNotes
 )
 
-fun SyringePreset.toEntity(sortOrderOverride: Int = sortOrder): SyringeProtocolEntity = SyringeProtocolEntity(
+fun SyringePreset.toEntity(
+    profileId: Long = 1L,
+    sortOrderOverride: Int = sortOrder
+): SyringeProtocolEntity = SyringeProtocolEntity(
     id = id,
+    profileId = profileId,
     sortOrder = sortOrderOverride,
     name = name,
     detail = detail,

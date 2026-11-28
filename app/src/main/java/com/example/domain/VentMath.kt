@@ -7,6 +7,17 @@ enum class VentSubMode(val label: String) {
     TROUBLESHOOT("Troubleshoot")
 }
 
+enum class VentPressureMode(val label: String, val summary: String) {
+    PCV_PLUS(
+        label = "PCV+",
+        summary = "Full mandatory pressure control — start Pcontrol 15 above PEEP (20/5) & titrate ΔP to target VT"
+    ),
+    SIMV_PLUS(
+        label = "SIMV+",
+        summary = "Synchronized pressure control + spontaneous breaths — start Pcontrol 15 above PEEP (20/5) & PS 5–10 cmH2O"
+    )
+}
+
 enum class VentStrategy(
     val shortLabel: String,
     val title: String,
@@ -24,98 +35,98 @@ enum class VentStrategy(
     NORMAL(
         shortLabel = "Normal",
         title = "Normal Lung Ventilation",
-        pcgSection = "PCG 7.33.5.1",
+        pcgSection = "Standard Lung",
         vtLowMlPerKg = 6.0,
         vtHighMlPerKg = 8.0,
         defaultVtMlPerKg = 7.0,
         targetVeMlPerKgMin = 100.0,
         defaultPeep = "3–5 cmH2O",
         defaultIe = "1:2",
-        modeGuidance = "APVcmv or PC (Start 20/5: Pcontrol 15 + PEEP 5)",
+        modeGuidance = "PCV+ or SIMV+ (Start 20/5: Pcontrol 15 + PEEP 5; titrate ΔP to VT)",
         etco2Target = "35–45 mmHg",
         spo2Target = "94–98% (FiO2 1.0 → wean)"
     ),
     METABOLIC_ACIDOSIS(
         shortLabel = "Met. Acidosis",
         title = "Metabolic Acidosis (pH < 7.25 / AG > 16)",
-        pcgSection = "PCG 7.33.5.2",
+        pcgSection = "High Minute Drive",
         vtLowMlPerKg = 6.0,
         vtHighMlPerKg = 8.0,
         defaultVtMlPerKg = 7.0,
         targetVeMlPerKgMin = 120.0,
         defaultPeep = "5 cmH2O",
         defaultIe = "1:2",
-        modeGuidance = "PCV+ / PC (Avoid APV & PRVC — high drive causes pressure drops)",
+        modeGuidance = "PCV+ (Preferred) or SIMV+ — titrate Pcontrol to maintain high VE",
         etco2Target = "25–30 mmHg (NEVER < 25)",
         spo2Target = "94–98% (Titrate FiO2)"
     ),
     ARDS(
         shortLabel = "ARDS / Stiff",
         title = "ARDS / Low Compliance (Lung Protective)",
-        pcgSection = "PCG 7.33.5.4 / 7.34.6.4",
+        pcgSection = "Lung Protective",
         vtLowMlPerKg = 4.0,
         vtHighMlPerKg = 6.0,
         defaultVtMlPerKg = 6.0,
         targetVeMlPerKgMin = 100.0,
         defaultPeep = "5–15+ cmH2O (PEEP over FiO2)",
         defaultIe = "1:2",
-        modeGuidance = "APVcmv or PC — MUST switch to PC if Pplat > 30 cmH2O",
+        modeGuidance = "PCV+ or SIMV+ — cap Pinsp / Pplat < 30 cmH2O",
         etco2Target = "Permissive hypercapnia (pH ≥ 7.15)",
         spo2Target = "88–95% (PaO2 55–80)"
     ),
     OBSTRUCTIVE(
         shortLabel = "Asthma / COPD",
         title = "Obstructive / Bronchospasm",
-        pcgSection = "PCG 7.34.6.2 / Table 7.16",
+        pcgSection = "Air Trapping Risk",
         vtLowMlPerKg = 6.0,
         vtHighMlPerKg = 8.0,
         defaultVtMlPerKg = 7.0,
         targetVeMlPerKgMin = 85.0,
         defaultPeep = "3–5 cmH2O (Watch AutoPEEP)",
         defaultIe = "1:4 – 1:6 (Short TI, Long TE)",
-        modeGuidance = "PC / VCV (Avoid PRVC — variable airway resistance drops VT)",
+        modeGuidance = "PCV+ or SIMV+ — titrate Pcontrol & monitor VTE closely",
         etco2Target = "Permissive hypercapnia (pH ≥ 7.20)",
         spo2Target = "88–92% (COPD) / >93% (Asthma)"
     ),
     PERFUSION_LIMITED(
         shortLabel = "Shock (SBP<80)",
         title = "Perfusion Limited Ventilation (PLV)",
-        pcgSection = "PCG 7.33.5.3",
+        pcgSection = "Refractory Shock",
         vtLowMlPerKg = 10.0,
         vtHighMlPerKg = 12.0,
         defaultVtMlPerKg = 10.0,
         targetVeMlPerKgMin = 100.0,
         defaultPeep = "5 cmH2O (Avoid high mean pressure)",
         defaultIe = "1:2 (Long expiratory pause)",
-        modeGuidance = "Volume / APVcmv (Fixed RR = 10 bpm; ↑ VT to 12 if ETCO2 > 45)",
+        modeGuidance = "PCV+ or SIMV+ (Fixed RR = 10 bpm; titrate Pcontrol for 10–12 mL/kg VT)",
         etco2Target = "35–45 mmHg (Restores venous return)",
         spo2Target = "80–89% tolerable in profound shock; restore normal settings when SBP ≥ 90"
     ),
     TBI_NEURO(
         shortLabel = "TBI / Neuro",
         title = "Traumatic Brain Injury / ICP Protection",
-        pcgSection = "PCG 8.13.4",
+        pcgSection = "ICP Protection",
         vtLowMlPerKg = 6.0,
         vtHighMlPerKg = 8.0,
         defaultVtMlPerKg = 7.0,
         targetVeMlPerKgMin = 100.0,
         defaultPeep = "5 cmH2O (Avoid > 5 unless hypoxic)",
         defaultIe = "1:2",
-        modeGuidance = "APVcmv or PC — keep Pplat < 30 & head elevated 30°",
+        modeGuidance = "PCV+ or SIMV+ — titrate Pcontrol for VT, keep Pplat < 30 & HOB 30°",
         etco2Target = "35–40 mmHg (30–35 ONLY if impending herniation)",
         spo2Target = "≥ 95% (Strictly avoid hypoxia & hypotension)"
     ),
     PEDIATRIC(
         shortLabel = "Pediatric",
         title = "Pediatric / Infant Ventilation",
-        pcgSection = "PCG 7.34.6 / Form 5805-CS",
+        pcgSection = "Infant / Child",
         vtLowMlPerKg = 6.0,
         vtHighMlPerKg = 8.0,
         defaultVtMlPerKg = 7.0,
         targetVeMlPerKgMin = 150.0,
         defaultPeep = "5 cmH2O",
         defaultIe = "1:2 (TI 0.3–1.0 s by age)",
-        modeGuidance = "PC / PSIMV MANDATORY < 10 kg (Start 20/5, P-ramp 25 ms, Neo circuit < 10 kg)",
+        modeGuidance = "PCV+ / SIMV+ MANDATORY (Start 20/5, P-ramp 25 ms, Neo circuit < 10 kg)",
         etco2Target = "35–45 mmHg (Avoid < 35 unless herniating)",
         spo2Target = "94–98% (Wean FiO2 as tolerated)"
     )
@@ -123,6 +134,7 @@ enum class VentStrategy(
 
 data class VentSetupResult(
     val strategy: VentStrategy,
+    val pressureMode: VentPressureMode,
     val weightKg: Double,
     val weightSourceLabel: String,
     val vtMlPerKg: Double,
@@ -132,6 +144,7 @@ data class VentSetupResult(
     val targetVeLMin: Double,
     val minVeLabel: String,
     val startingRr: Int,
+    val pressureSettingGuidance: String,
     val highPressureAlarmGuidance: String,
     val cuffPressureGuidance: String,
     val isVtOutsideStrategyRange: Boolean,
@@ -314,7 +327,7 @@ object VentMath {
             badge = "Cstat = VTE ÷ (Pplat − PEEP)",
             bullets = listOf(
                 "Low Cstat (< 50, stiff < 40): ARDS, pulmonary edema, pneumonia, pneumothorax, right mainstem, abdominal distension, chest wall eschar/burn.",
-                "Low Cstat Action: Drop VT to 4–6 mL/kg IBW, keep Pplat < 30 cmH2O, switch to PC if Pplat > 30, optimize PEEP.",
+                "Low Cstat Action: Drop Pcontrol / VT to target 4–6 mL/kg IBW, keep Pinsp / Pplat < 30 cmH2O, optimize PEEP.",
                 "High Cstat (> 70, floppy > 80): Emphysema / COPD (high compliance + high RCexp). Use obstructive settings (I:E 1:4–1:6) & watch AutoPEEP.",
                 "Caveat: Unreliable during active spontaneous breathing effort and INVALID on NIV."
             )
@@ -325,7 +338,7 @@ object VentMath {
             bullets = listOf(
                 "5–7 = 'Happy pipes' (minimal airway resistance). 10–15 = Normal intubated.",
                 "Elevated (> 15, COPD 15–30): Bronchospasm, secretions/mucus plug, kinked/small ETT, wet HME, water in circuit.",
-                "Rinsp Action: Run DOPES, inline suction, give bronchodilators, warm/replace clogged HME, slow P-ramp (25 ms peds) if coughing/bucking.",
+                "Rinsp Action: In PCV+/SIMV+, high Rinsp drops delivered VT! Run DOPES, inline suction, bronchodilators, replace wet HME, slow P-ramp (25 ms peds) if coughing.",
                 "Note: Small ETT sizes naturally elevate Rinsp; INVALID on NIV."
             )
         ),
@@ -339,18 +352,18 @@ object VentMath {
             )
         ),
         VentGuideCard(
-            title = "Low VTE, High fTotal, P0.1 & Regulation Pressure Limited",
-            badge = "HAMILTON ALARMS",
+            title = "Low VTE, High fTotal, P0.1 & Pressure-Mode Alarms",
+            badge = "PCV+ / SIMV+ ALARMS",
             bullets = listOf(
-                "Low VTE (>10% below target): 1) Rule out AutoPEEP (0), 2) Check VLeak% / ETT cuff (20–30 adult, 20–25 peds) & circuit, 3) Check dead space (HME 9 mL peds / 80 mL adult). Increase VT or PC while keeping Ppeak < 35.",
+                "Low VTE (>10% below target in PCV+/SIMV+): Pressure modes guarantee pressure, not volume — ↑ Rinsp or ↓ Cstat drops VTE! 1) R/O AutoPEEP (0), 2) Check VLeak% / ETT cuff (20–30 adult, 20–25 peds), 3) Check HME dead space (9 mL peds / 80 mL adult). Treat cause or ↑ Pcontrol (keep Pinsp/Pplat < 30).",
                 "High fTotal: Check rotor/aircraft vibration causing auto-triggering (raise flow trigger sensitivity), pain/under-sedation, or metabolic acidosis.",
-                "P0.1 (Airway Occlusion 100 ms): 0 to -3 normal; -3 to -4 strong effort; < -5 excessive work of breathing → ↑ PS/pinsp & shorten P-ramp.",
-                "'Regulation Pressure Limited' (APV): Vent stops breath 5–10 cmH2O below Pmax alarm → risk of hypoventilation; run DOPES & consider PC."
+                "P0.1 (Airway Occlusion 100 ms): 0 to -3 normal; -3 to -4 strong effort; < -5 excessive work of breathing → ↑ PS (in SIMV+) or Pcontrol & shorten P-ramp.",
+                "High Pressure Alarm: Set 10 cmH2O above Pplat/Pinsp (ideal < 35). Sudden alarming → run DOPES & decompress if AutoPEEP/PTX."
             )
         ),
         VentGuideCard(
             title = "NIV (CPAP / BiPAP) Troubleshooting",
-            badge = "PCG 7.16 / 7.20",
+            badge = "NON-INVASIVE",
             bullets = listOf(
                 "VLeak > 25%: Reseat mask, tighten/adjust headgear straps without excess bridge pressure, check chin/dentures/beard seal.",
                 "Do NOT use Cstat or Rinsp on NIV — readings are invalid in non-invasive mode.",
@@ -363,7 +376,8 @@ object VentMath {
         strategy: VentStrategy,
         weightKg: Double?,
         weightSourceLabel: String,
-        customVtMlPerKg: Double? = null
+        customVtMlPerKg: Double? = null,
+        pressureMode: VentPressureMode = VentPressureMode.PCV_PLUS
     ): VentSetupResult? {
         if (weightKg == null || weightKg <= 0.0) return null
 
@@ -407,30 +421,37 @@ object VentMath {
         }
         when (strategy) {
             VentStrategy.METABOLIC_ACIDOSIS -> {
-                warnings.add("Avoid APV / PRVC in severe metabolic acidosis; maintain patient's compensatory minute ventilation & never lower ETCO2 < 25 mmHg.")
+                warnings.add("Use PCV+ / SIMV+ pressure mode to maintain compensatory minute ventilation; titrate Pcontrol to hit target VT and never lower ETCO2 < 25 mmHg.")
             }
             VentStrategy.OBSTRUCTIVE -> {
-                warnings.add("Avoid PRVC; allow prolonged exhalation (I:E 1:4–1:6) and monitor AutoPEEP + VTE closely.")
+                warnings.add("In PCV+ / SIMV+, rising airway resistance reduces exhaled VTE — monitor VTE closely, allow prolonged exhalation (I:E 1:4–1:6), and watch AutoPEEP.")
             }
             VentStrategy.ARDS -> {
-                warnings.add("Keep Pplat < 30 cmH2O (switch to Pressure Control if Pplat > 30). Prioritize PEEP titration over high FiO2.")
+                warnings.add("Use PCV+ / SIMV+; keep Pinsp / Pplat < 30 cmH2O and prioritize PEEP titration over high FiO2.")
             }
             VentStrategy.PERFUSION_LIMITED -> {
-                warnings.add("Reserve PLV for refractory shock (SBP < 80 mmHg). Immediately restore normal lung-protective vent settings once SBP ≥ 90 mmHg.")
+                warnings.add("Reserve PLV for refractory shock (SBP < 80 mmHg). Titrate Pcontrol for 10–12 mL/kg VT at RR 10; restore normal settings once SBP ≥ 90 mmHg.")
             }
             VentStrategy.TBI_NEURO -> {
-                warnings.add("Avoid prophylactic hyperventilation; keep ETCO2 35–40 mmHg (30–35 mmHg ONLY with signs of impending herniation).")
+                warnings.add("Avoid prophylactic hyperventilation; titrate Pcontrol for 6–8 mL/kg VT and keep ETCO2 35–40 mmHg (30–35 mmHg ONLY with impending herniation).")
             }
             VentStrategy.PEDIATRIC -> {
                 if (weightKg < 10.0) {
-                    warnings.add("< 10 kg: PC / PSIMV mode & neonatal flow sensor/circuit mandatory initially (start PIP 20 / PEEP 5, P-ramp 25 ms, check HME dead space 9 mL).")
+                    warnings.add("< 10 kg: PCV+ / SIMV+ pressure mode & neonatal flow sensor/circuit mandatory (start PIP 20 / PEEP 5, P-ramp 25 ms, check HME dead space 9 mL).")
                 } else {
-                    warnings.add("Consult pediatric vent card for age/weight rate & TI; Med Control required if PEEP > 15 cmH2O.")
+                    warnings.add("Use PCV+ / SIMV+ per pediatric vent card for age/weight rate & TI; Med Control required if PEEP > 15 cmH2O.")
                 }
             }
             VentStrategy.NORMAL -> {
-                warnings.add("Monitor Ppeak < 35 & Pplat < 30 cmH2O; re-check ETT cuff pressure at baseline, altitude, and after landing.")
+                warnings.add("Titrate Pcontrol (above PEEP) to achieve $targetVtMl mL VTE while keeping Pinsp / Pplat < 30 cmH2O; re-check ETT cuff pressure at baseline, altitude, and after landing.")
             }
+        }
+
+        val pressureSettingGuidance = when (pressureMode) {
+            VentPressureMode.PCV_PLUS ->
+                "PCV+: Start Pcontrol 15 + PEEP 5 (20/5) → titrate ΔP for ~$targetVtMl mL VTE (Pinsp < 30)"
+            VentPressureMode.SIMV_PLUS ->
+                "SIMV+: Start Pcontrol 15 + PEEP 5 (20/5), PS 5–10 cmH2O → titrate ΔP for ~$targetVtMl mL VTE"
         }
 
         val cuffGuidance = if (isPediatric) {
@@ -441,6 +462,7 @@ object VentMath {
 
         return VentSetupResult(
             strategy = strategy,
+            pressureMode = pressureMode,
             weightKg = weightKg,
             weightSourceLabel = weightSourceLabel,
             vtMlPerKg = effectiveVtMlPerKg,
@@ -450,7 +472,8 @@ object VentMath {
             targetVeLMin = targetVeLMin,
             minVeLabel = minVeLabel,
             startingRr = startingRr,
-            highPressureAlarmGuidance = "10 cmH2O above Pplat (Keep Ppeak < 35, Pplat < 30)",
+            pressureSettingGuidance = pressureSettingGuidance,
+            highPressureAlarmGuidance = "10 cmH2O above Pinsp/Pplat (Keep Ppeak < 35, Pplat < 30)",
             cuffPressureGuidance = cuffGuidance,
             isVtOutsideStrategyRange = isOutside,
             protocolWarnings = warnings
@@ -522,7 +545,7 @@ object VentMath {
                         parameter = "Pplat = ${MedicMath.formatNumber(pplat, 0)} cmH2O (PIP−Pplat ≤ 5)",
                         headline = "Lung / Chest Wall Compliance Problem (Barotrauma Risk)",
                         causes = "ARDS, pulmonary edema, pneumonia, pneumothorax, right mainstem, abdominal compartment, chest eschar, or excessive VT.",
-                        action = "PCG 7.33.5.4: Reduce VT to 4–6 mL/kg IBW, keep Pplat < 30 cmH2O, switch to Pressure Control, R/O pneumothorax/mainstem."
+                        action = "Lung-Protective: Lower Pcontrol to target 4–6 mL/kg IBW, keep Pinsp / Pplat < 30 cmH2O, R/O pneumothorax/mainstem."
                     )
                 )
             }
@@ -532,8 +555,8 @@ object VentMath {
                     severity = VentAlertSeverity.CRITICAL,
                     parameter = "Pplat = ${MedicMath.formatNumber(pplat, 0)} cmH2O (> 30)",
                     headline = "Elevated Plateau Pressure",
-                    causes = "Stiff lungs (ARDS/edema), pneumothorax, mainstem intubation, overdistension.",
-                    action = "Drop VT (4–6 mL/kg) and switch from APV to Pressure Control if Pplat remains > 30."
+                    causes = "Stiff lungs (ARDS/edema), pneumothorax, mainstem intubation, overdistension, or excessive Pcontrol.",
+                    action = "Lower Pcontrol in PCV+/SIMV+ to target 4–6 mL/kg VT and keep Pinsp / Pplat < 30 cmH2O."
                 )
             )
         }
@@ -545,8 +568,8 @@ object VentMath {
                     severity = if (ppeak >= 40.0) VentAlertSeverity.CRITICAL else VentAlertSeverity.CAUTION,
                     parameter = "Ppeak = ${MedicMath.formatNumber(ppeak, 0)} cmH2O (Ideal < 35)",
                     headline = "High Peak Inspiratory Pressure",
-                    causes = "If PIP−Pplat > 5: airway obstruction/bronchospasm. If PIP−Pplat ≤ 5: low compliance or AutoPEEP.",
-                    action = "Check High Pressure alarm (Pplat + 10); if 'Regulation Pressure Limited' in APV, run DOPES & switch to PC if needed."
+                    causes = "If PIP−Pplat > 5: airway obstruction/bronchospasm. If PIP−Pplat ≤ 5: low compliance, AutoPEEP, or high Pcontrol.",
+                    action = "Check High Pressure alarm (Pplat + 10); run DOPES, verify VTE isn't dropping in PCV+/SIMV+, and titrate Pcontrol/PEEP."
                 )
             )
         }

@@ -102,9 +102,10 @@ fun DripProtocolEditorDialog(
                 .padding(16.dp)
                 .widthIn(max = 560.dp)
                 .heightIn(max = 720.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+            tonalElevation = 0.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -148,8 +149,8 @@ fun DripProtocolEditorDialog(
                     OutlinedTextField(
                         value = section,
                         onValueChange = { section = it },
-                        label = { Text("Protocol Section (optional)") },
-                        placeholder = { Text("e.g. Agency PCG 4.1") },
+                        label = { Text("Category / Section (optional)") },
+                        placeholder = { Text("e.g. Vasopressor / §4.1") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -565,9 +566,10 @@ fun SyringeProtocolEditorDialog(
                 .padding(16.dp)
                 .widthIn(max = 560.dp)
                 .heightIn(max = 720.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+            tonalElevation = 0.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -611,8 +613,8 @@ fun SyringeProtocolEditorDialog(
                     OutlinedTextField(
                         value = section,
                         onValueChange = { section = it },
-                        label = { Text("Protocol Section (optional)") },
-                        placeholder = { Text("e.g. Agency PCG 1.7") },
+                        label = { Text("Category / Section (optional)") },
+                        placeholder = { Text("e.g. Analgesia / §1.7") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier

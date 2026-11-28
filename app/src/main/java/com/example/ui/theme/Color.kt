@@ -2,70 +2,127 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Mode (Daylight Clinical High-Contrast)
-val LightPrimary = Color(0xFF0284C7)         // Rescue Cyan-Blue
-val LightOnPrimary = Color(0xFFFFFFFF)
-val LightPrimaryContainer = Color(0xFFE0F2FE)
-val LightOnPrimaryContainer = Color(0xFF0C4A6E)
+// Shared Light Surfaces (Warm Clinical Chart Paper — zero blue-slate glare)
+val PaperBackground = Color(0xFFF3F2EE)
+val PaperSurface = Color(0xFFFFFFFF)
+val PaperSurfaceVariant = Color(0xFFE8E6DF)
+val PaperOnBackground = Color(0xFF141517)
+val PaperOnSurface = Color(0xFF141517)
+val PaperOnSurfaceVariant = Color(0xFF575B63)
+val PaperOutline = Color(0xFFC8C5BB)
+val PaperOutlineVariant = Color(0xFFE0DDD4)
 
-val LightSecondary = Color(0xFF0F766E)       // Clinical Teal
-val LightOnSecondary = Color(0xFFFFFFFF)
-val LightSecondaryContainer = Color(0xFFCCFBF1)
-val LightOnSecondaryContainer = Color(0xFF134E4A)
-
-val LightTertiary = Color(0xFFD97706)        // Tactical Amber
-val LightOnTertiary = Color(0xFFFFFFFF)
-val LightTertiaryContainer = Color(0xFFFEF3C7)
-val LightOnTertiaryContainer = Color(0xFF78350F)
-
-val LightBackground = Color(0xFFF1F5F9)      // Crisp Slate 100
-val LightOnBackground = Color(0xFF0F172A)    // Slate 900
-val LightSurface = Color(0xFFFFFFFF)
-val LightOnSurface = Color(0xFF0F172A)
-val LightSurfaceVariant = Color(0xFFE2E8F0)  // Slate 200
-val LightOnSurfaceVariant = Color(0xFF475569)// Slate 600
-val LightOutline = Color(0xFFCBD5E1)
-val LightOutlineVariant = Color(0xFFE2E8F0)
-
-val LightError = Color(0xFFDC2626)
+val LightError = Color(0xFFC62828)
 val LightOnError = Color(0xFFFFFFFF)
-val LightErrorContainer = Color(0xFFFEE2E2)
-val LightOnErrorContainer = Color(0xFF7F1D1D)
+val LightErrorContainer = Color(0xFFFCE8E8)
+val LightOnErrorContainer = Color(0xFF7B1616)
 
-// Dark Mode (Night-Shift Ambulance Tactical Charcoal)
-val DarkPrimary = Color(0xFF38BDF8)          // Luminous Cyan
-val DarkOnPrimary = Color(0xFF082F49)
-val DarkPrimaryContainer = Color(0xFF0C4A6E)
-val DarkOnPrimaryContainer = Color(0xFFE0F2FE)
+// Shared Dark Surfaces (True Neutral Carbon Graphite — avionics/monitor glass)
+val CarbonBackground = Color(0xFF111214)
+val CarbonSurface = Color(0xFF1A1B1E)
+val CarbonSurfaceVariant = Color(0xFF24262A)
+val CarbonOnBackground = Color(0xFFECEDF0)
+val CarbonOnSurface = Color(0xFFF2F3F5)
+val CarbonOnSurfaceVariant = Color(0xFF9EA3AC)
+val CarbonOutline = Color(0xFF3A3D45)
+val CarbonOutlineVariant = Color(0xFF2A2C32)
 
-val DarkSecondary = Color(0xFF2DD4BF)        // Luminous Teal
-val DarkOnSecondary = Color(0xFF042F2E)
-val DarkSecondaryContainer = Color(0xFF134E4A)
-val DarkOnSecondaryContainer = Color(0xFFCCFBF1)
+val DarkError = Color(0xFFEB6A62)
+val DarkOnError = Color(0xFF420D0A)
+val DarkErrorContainer = Color(0xFF4A1B19)
+val DarkOnErrorContainer = Color(0xFFFCE3E1)
 
-val DarkTertiary = Color(0xFFFBBF24)         // High-Vis Amber
-val DarkOnTertiary = Color(0xFF451A03)
-val DarkTertiaryContainer = Color(0xFF78350F)
-val DarkOnTertiaryContainer = Color(0xFFFEF3C7)
+// Palette 1: EMS Classic (Star-of-Life Cobalt & Steel)
+val EmsLightPrimary = Color(0xFF1B4D7E)
+val EmsLightOnPrimary = Color(0xFFFFFFFF)
+val EmsLightPrimaryContainer = Color(0xFFE3EEF8)
+val EmsLightOnPrimaryContainer = Color(0xFF0E3052)
+val EmsLightSecondary = Color(0xFF3E5B73)
+val EmsLightOnSecondary = Color(0xFFFFFFFF)
+val EmsLightSecondaryContainer = Color(0xFFE6ECF1)
+val EmsLightOnSecondaryContainer = Color(0xFF1D3144)
 
-val DarkBackground = Color(0xFF090E1A)       // Deep Rig Night
-val DarkOnBackground = Color(0xFFF1F5F9)
-val DarkSurface = Color(0xFF111827)          // Tactical Slate 900
-val DarkOnSurface = Color(0xFFF8FAFC)
-val DarkSurfaceVariant = Color(0xFF1E293B)   // Slate 800
-val DarkOnSurfaceVariant = Color(0xFF94A3B8) // Slate 400
-val DarkOutline = Color(0xFF334155)
-val DarkOutlineVariant = Color(0xFF1E293B)
+val EmsDarkPrimary = Color(0xFF72A8DE)
+val EmsDarkOnPrimary = Color(0xFF0A2036)
+val EmsDarkPrimaryContainer = Color(0xFF1C344D)
+val EmsDarkOnPrimaryContainer = Color(0xFFD8EAFC)
+val EmsDarkSecondary = Color(0xFF94AFC4)
+val EmsDarkOnSecondary = Color(0xFF162736)
+val EmsDarkSecondaryContainer = Color(0xFF24313C)
+val EmsDarkOnSecondaryContainer = Color(0xFFDAE6F0)
 
-val DarkError = Color(0xFFF87171)
-val DarkOnError = Color(0xFF450A0A)
-val DarkErrorContainer = Color(0xFF7F1D1D)
-val DarkOnErrorContainer = Color(0xFFFEE2E2)
+// Palette 2: Monochrome Ink (Swiss Editorial — color reserved for clinical alerts)
+val MonoLightPrimary = Color(0xFF202328)
+val MonoLightOnPrimary = Color(0xFFFFFFFF)
+val MonoLightPrimaryContainer = Color(0xFFE4E5E8)
+val MonoLightOnPrimaryContainer = Color(0xFF141517)
+val MonoLightSecondary = Color(0xFF4C515A)
+val MonoLightOnSecondary = Color(0xFFFFFFFF)
+val MonoLightSecondaryContainer = Color(0xFFEAEBEE)
+val MonoLightOnSecondaryContainer = Color(0xFF202328)
 
-// Clinical Semantic Accents
-val ClinicalEmeraldLight = Color(0xFF059669)
-val ClinicalEmeraldDark = Color(0xFF34D399)
-val ClinicalAmberLight = Color(0xFFD97706)
-val ClinicalAmberDark = Color(0xFFFBBF24)
-val ClinicalRedLight = Color(0xFFDC2626)
-val ClinicalRedDark = Color(0xFFF87171)
+val MonoDarkPrimary = Color(0xFFE2E5EB)
+val MonoDarkOnPrimary = Color(0xFF141517)
+val MonoDarkPrimaryContainer = Color(0xFF2F323A)
+val MonoDarkOnPrimaryContainer = Color(0xFFF2F3F5)
+val MonoDarkSecondary = Color(0xFFA6ABB5)
+val MonoDarkOnSecondary = Color(0xFF181A1E)
+val MonoDarkSecondaryContainer = Color(0xFF272A30)
+val MonoDarkOnSecondaryContainer = Color(0xFFE2E5EB)
+
+// Palette 3: Field Olive (Flight / Tactical Medicine Sage & Brass)
+val OliveLightPrimary = Color(0xFF2A5943)
+val OliveLightOnPrimary = Color(0xFFFFFFFF)
+val OliveLightPrimaryContainer = Color(0xFFE1EFE7)
+val OliveLightOnPrimaryContainer = Color(0xFF153626)
+val OliveLightSecondary = Color(0xFF6B5736)
+val OliveLightOnSecondary = Color(0xFFFFFFFF)
+val OliveLightSecondaryContainer = Color(0xFFEFEAE0)
+val OliveLightOnSecondaryContainer = Color(0xFF3E311C)
+
+val OliveDarkPrimary = Color(0xFF7BC09C)
+val OliveDarkOnPrimary = Color(0xFF0D291B)
+val OliveDarkPrimaryContainer = Color(0xFF1D3A2C)
+val OliveDarkOnPrimaryContainer = Color(0xFFD7F0E2)
+val OliveDarkSecondary = Color(0xFFC7AD82)
+val OliveDarkOnSecondary = Color(0xFF2C2212)
+val OliveDarkSecondaryContainer = Color(0xFF332C21)
+val OliveDarkOnSecondaryContainer = Color(0xFFEFE5D4)
+
+// Palette 4: Rescue Orange (Field Instrument Burnt Rust on Matte Charcoal)
+val RescueLightPrimary = Color(0xFFB5451B)
+val RescueLightOnPrimary = Color(0xFFFFFFFF)
+val RescueLightPrimaryContainer = Color(0xFFFBEAE2)
+val RescueLightOnPrimaryContainer = Color(0xFF6B240A)
+val RescueLightSecondary = Color(0xFF525760)
+val RescueLightOnSecondary = Color(0xFFFFFFFF)
+val RescueLightSecondaryContainer = Color(0xFFE9EBEE)
+val RescueLightOnSecondaryContainer = Color(0xFF23262B)
+
+val RescueDarkPrimary = Color(0xFFEB8A5E)
+val RescueDarkOnPrimary = Color(0xFF381406)
+val RescueDarkPrimaryContainer = Color(0xFF4A2414)
+val RescueDarkOnPrimaryContainer = Color(0xFFFCE4D8)
+val RescueDarkSecondary = Color(0xFFA0A6B0)
+val RescueDarkOnSecondary = Color(0xFF1B1D22)
+val RescueDarkSecondaryContainer = Color(0xFF282B30)
+val RescueDarkOnSecondaryContainer = Color(0xFFE2E5EB)
+
+// Tertiary warm amber across palettes
+val LightTertiary = Color(0xFFB45309)
+val LightOnTertiary = Color(0xFFFFFFFF)
+val LightTertiaryContainer = Color(0xFFFEF0D6)
+val LightOnTertiaryContainer = Color(0xFF692E05)
+
+val DarkTertiary = Color(0xFFE6A938)
+val DarkOnTertiary = Color(0xFF3B2403)
+val DarkTertiaryContainer = Color(0xFF4A310B)
+val DarkOnTertiaryContainer = Color(0xFFFEF0D6)
+
+// Clinical Semantic Status Accents (restrained, high-legibility medical monitor tones)
+val ClinicalSafeLight = Color(0xFF16794B)
+val ClinicalSafeDark = Color(0xFF4EC68D)
+val ClinicalCautionLight = Color(0xFFB45309)
+val ClinicalCautionDark = Color(0xFFE6A938)
+val ClinicalCriticalLight = Color(0xFFC62828)
+val ClinicalCriticalDark = Color(0xFFEB6A62)

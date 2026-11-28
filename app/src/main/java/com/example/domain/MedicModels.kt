@@ -7,7 +7,8 @@ enum class MedicTab(val label: String) {
     IBW("IBW"),
     GCS("GCS"),
     ABG("ABG"),
-    VENT("Vent")
+    VENT("Vent"),
+    YSITE("Y-Site")
 }
 
 enum class DripMode(val label: String) {
@@ -240,4 +241,21 @@ data class GcsResult(
     val motorScore: Int,
     val severity: GcsSeverity,
     val airwayAlert: Boolean
+)
+
+enum class ProfileSeedSource(val label: String) {
+    DEFAULTS("Default Meds"),
+    COPY_CURRENT("Copy Active"),
+    EMPTY("Generic Only")
+}
+
+data class AgencyProfile(
+    val id: Long = 0L,
+    val name: String,
+    val defaultDropFactor: Int = 60,
+    val safeResidualPsi: Double = 200.0,
+    val defaultOxygenCylinder: OxygenCylinder = OxygenCylinder.D,
+    val defaultWeightUnit: WeightUnit = WeightUnit.KG,
+    val defaultVentPressureMode: VentPressureMode = VentPressureMode.PCV_PLUS,
+    val defaultVentVtMlPerKg: Double = 7.0
 )

@@ -5,6 +5,7 @@ import com.example.domain.AbgSampleType
 import com.example.domain.AbgSeverity
 import com.example.domain.VentAlertSeverity
 import com.example.domain.VentMath
+import com.example.domain.VentPressureMode
 import com.example.domain.VentStrategy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,7 +91,7 @@ class AbgVentMathTest {
     }
 
     @Test
-    fun `vent setup calculates normal, metabolic acidosis, PLV, and pediatric formulas per PCG`() {
+    fun `vent setup calculates normal, metabolic acidosis, PLV, and pediatric formulas for pressure modes`() {
         // 70 kg Normal: 7 mL/kg = 490 mL, VE = 100 mL/kg = 7000 mL/min -> RR = 7000 / 490 = 14
         val normal = VentMath.calculateSetup(VentStrategy.NORMAL, 70.0, "IBW", 7.0)!!
         assertEquals(490, normal.targetVtMl)
@@ -108,10 +109,18 @@ class AbgVentMathTest {
         assertEquals(10, plv.startingRr)
 
         // 8 kg Pediatric (< 10 kg): Min VE = 200 mL/kg/min = 1.6 L/min, VT 7 mL/kg = 56 mL -> RR = 29
-        val peds = VentMath.calculateSetup(VentStrategy.PEDIATRIC, 8.0, "Direct", 7.0)!!
+        val peds = VentMath.calculateSetup(VentStrategy.PEDIATRIC, 8.0, "Direct", 7.0, VentPressureMode.SIMV_PLUS)!!
         assertEquals(56, peds.targetVtMl)
         assertEquals(1.6, peds.targetVeLMin, 0.05)
         assertEquals(29, peds.startingRr)
+        assertTrue(peds.pressureSettingGuidance.startsWith("SIMV+:"))
+
+        // All strategies strictly use PCV+ / SIMV+ pressure modes (no APV/PRVC)
+        VentStrategy.entries.forEach { strat ->
+            assertTrue(strat.modeGuidance.contains("PCV+") || strat.modeGuidance.contains("SIMV+"))
+            assertFalse(strat.modeGuidance.contains("APV", ignoreCase = true))
+            assertFalse(strat.modeGuidance.contains("PRVC", ignoreCase = true))
+        }
     }
 
     @Test

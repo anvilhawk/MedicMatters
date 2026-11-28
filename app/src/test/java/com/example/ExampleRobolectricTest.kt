@@ -13,8 +13,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.ProtocolDatabase
 import com.example.ui.MedicCalcApp
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +31,28 @@ class ExampleRobolectricTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    @Before
+    fun setUpDb() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ProtocolDatabase.resetInstanceForTesting()
+        context.deleteDatabase("medic_protocols.db")
+        context.getSharedPreferences("medic_calc_protocol_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+    }
+
+    @After
+    fun tearDownDb() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ProtocolDatabase.resetInstanceForTesting()
+        context.deleteDatabase("medic_protocols.db")
+        context.getSharedPreferences("medic_calc_protocol_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+    }
+
     @Test
     fun `read string from context`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -35,12 +60,20 @@ class ExampleRobolectricTest {
         assertEquals("MedicCalc", appName)
     }
 
+    private fun dismissStartupDisclaimer() {
+        composeTestRule.waitForIdle()
+        if (composeTestRule.onAllNodesWithTag("disclaimer_accept_button").fetchSemanticsNodes().isNotEmpty()) {
+            composeTestRule.onNodeWithTag("disclaimer_accept_button").performClick()
+            composeTestRule.waitForIdle()
+        }
+    }
+
     @Test
     fun `navigate through all four paramedic calculators and apply IBW`() {
         composeTestRule.setContent {
             MedicCalcApp()
         }
-        composeTestRule.waitForIdle()
+        dismissStartupDisclaimer()
 
         // Default Drip screen starts on Generic (1 mg/mL in 250 mL, 5 mcg/kg/min, 80 kg, 60 gtt/mL = 24 gtt/min)
         composeTestRule.onNodeWithTag("drip_result_card").assertIsDisplayed()
@@ -112,6 +145,9 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("abg_open_vent_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("vent_setup_result_card").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("vent_pressure_mode_SIMV+").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("SIMV+: Start Pcontrol 15 + PEEP 5 (20/5), PS 5–10 cmH2O → titrate ΔP for ~511 mL VTE").performScrollTo().assertIsDisplayed()
 
         // Switch Vent sub-mode to Troubleshoot, select High Rinsp, verify DOPES & Resistance diagnosis
         composeTestRule.onNodeWithTag("vent_submode_Troubleshoot").performScrollTo().performClick()
@@ -120,6 +156,21 @@ class ExampleRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("vent_mechanics_result_card").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Airway Resistance Problem (Normal Alveolar Pplat)").performScrollTo().assertIsDisplayed()
+
+        // Switch to Y-Site tab, verify default Norepi + Vaso is compatible, then check Bicarb + Norepi -> DO NOT MIX
+        composeTestRule.onNodeWithTag("nav_tab_ysite").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("ysite_result_card").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("ALL 1 PAIR COMPATIBLE").performScrollTo().assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("ysite_quick_bicarb_norepi").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("DO NOT MIX (1 Conflict)").performScrollTo().assertIsDisplayed()
+
+        // Search filter for "Heparin" and clear
+        composeTestRule.onNodeWithTag("ysite_search_input").performScrollTo().performTextReplacement("Heparin")
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("ysite_drug_heparin").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -127,7 +178,7 @@ class ExampleRobolectricTest {
         composeTestRule.setContent {
             MedicCalcApp()
         }
-        composeTestRule.waitForIdle()
+        dismissStartupDisclaimer()
 
         // Tap Dopamine chip at top of Drip screen
         composeTestRule.onNodeWithTag("drip_preset_dopamine").performClick()
@@ -160,7 +211,7 @@ class ExampleRobolectricTest {
         composeTestRule.setContent {
             MedicCalcApp()
         }
-        composeTestRule.waitForIdle()
+        dismissStartupDisclaimer()
 
         // Open Settings from TopAppBar
         composeTestRule.onNodeWithTag("action_settings").performClick()
@@ -224,5 +275,144 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("drip_dose_input").performScrollTo().performTextReplacement("1.0")
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("EXCEEDS PROTOCOL MAX").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `multi agency profiles switch from app header and settings header without a profiles tab`() {
+        composeTestRule.setContent {
+            MedicCalcApp()
+        }
+        dismissStartupDisclaimer()
+
+        // Tap the profile pill directly below the app name ("Default Agency")
+        composeTestRule.waitUntil(timeoutMillis = 5000L) {
+            composeTestRule.onAllNodesWithText("Default Agency").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("header_profile_selector").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("profile_picker_item_default agency").assertIsDisplayed()
+
+        // Create a second agency profile: "County EMS" with Generic Only, 15 gtt/mL, SIMV+
+        composeTestRule.onNodeWithTag("profile_picker_add_button").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("profile_name_input").performScrollTo().performTextReplacement("County EMS")
+        composeTestRule.onNodeWithTag("profile_seed_Generic Only").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("profile_drop_15").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("profile_psi_0").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("profile_vent_mode_SIMV+").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("profile_save_button").performClick()
+
+        // Close picker and verify County EMS defaults (15 gtt/mL) are active on main screen
+        composeTestRule.waitUntil(timeoutMillis = 5000L) {
+            composeTestRule.onAllNodesWithTag("profile_picker_item_county ems").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("profile_picker_close_button").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("County EMS").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Exact 6 gtt/min · 15 gtt/mL").performScrollTo().assertIsDisplayed()
+
+        // Open Settings and verify there is NO Profiles tab, only Drips (1) and Syringe
+        composeTestRule.onNodeWithTag("action_settings").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(timeoutMillis = 5000L) {
+            composeTestRule.onAllNodesWithText("Drips (1)").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText("Profiles (2)").assertDoesNotExist()
+
+        // Add custom medication "Norepi County" only inside County EMS
+        composeTestRule.onNodeWithTag("settings_add_drug_button").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("editor_name_input").performScrollTo().performTextReplacement("Norepi County")
+        composeTestRule.onNodeWithTag("editor_dose_input").performScrollTo().performTextReplacement("8")
+        composeTestRule.onNodeWithTag("editor_min_dose_input").performScrollTo().performTextReplacement("2")
+        composeTestRule.onNodeWithTag("editor_max_dose_input").performScrollTo().performTextReplacement("30")
+        composeTestRule.onNodeWithTag("editor_bag_drug_input").performScrollTo().performTextReplacement("4")
+        composeTestRule.onNodeWithTag("editor_bag_volume_input").performScrollTo().performTextReplacement("250")
+        composeTestRule.onNodeWithTag("editor_save_button").performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5000L) {
+            composeTestRule.onAllNodesWithText("Drips (2)").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Press the profile name below "Protocol Settings" inside Settings to switch back to Default Agency
+        composeTestRule.onNodeWithTag("settings_profile_selector").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("profile_picker_item_default agency").performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5000L) {
+            composeTestRule.onAllNodesWithText("Profile: Default Agency").fetchSemanticsNodes().isNotEmpty() &&
+                composeTestRule.onAllNodesWithText("Drips (11)").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Return to calculators and verify Default Agency defaults (60 gtt/mL) and County EMS drug is absent
+        composeTestRule.onNodeWithTag("settings_back_button").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Default Agency").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Exact 24 gtt/min · 60 gtt/mL").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("drip_preset_norepi county").assertDoesNotExist()
+
+        // Also test quick switching back to County EMS right from the main screen header pill
+        composeTestRule.onNodeWithTag("header_profile_selector").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("profile_picker_item_county ems").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5000L) {
+            composeTestRule.onAllNodesWithTag("drip_preset_norepi county").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText("Exact 6 gtt/min · 15 gtt/mL").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun colorSchemeSwitcherInSettingsUpdatesPaletteAndShiftMode() {
+        composeTestRule.setContent {
+            MedicCalcApp()
+        }
+        dismissStartupDisclaimer()
+
+        composeTestRule.onNodeWithTag("action_settings").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("EMS Classic · Night Shift").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_theme_button").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("appearance_mode_Daylight").performClick()
+        composeTestRule.onNodeWithTag("appearance_scheme_monochrome").performClick()
+        composeTestRule.onNodeWithTag("appearance_dialog_done").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Monochrome Ink · Daylight").assertIsDisplayed()
+
+        // Switch via the quick appearance card to Field Olive + Night Shift
+        composeTestRule.onNodeWithTag("settings_appearance_card").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("appearance_mode_Night Shift").performClick()
+        composeTestRule.onNodeWithTag("appearance_scheme_field_olive").performClick()
+        composeTestRule.onNodeWithTag("appearance_dialog_done").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Field Olive · Night Shift").assertIsDisplayed()
+    }
+
+    @Test
+    fun startupDisclaimerNeverShowCheckboxMarksDisclaimerAcceptedAndShowsDonateButtonInSettings() {
+        composeTestRule.setContent {
+            MedicCalcApp()
+        }
+        composeTestRule.waitForIdle()
+
+        // Startup disclaimer appears on first launch
+        composeTestRule.onNodeWithTag("startup_disclaimer_dialog").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("disclaimer_never_show_checkbox").performClick()
+        composeTestRule.onNodeWithTag("disclaimer_accept_button").performClick()
+        composeTestRule.waitForIdle()
+
+        // Open Settings and verify Disclaimer Accepted and PayPal Donate button are displayed
+        composeTestRule.onNodeWithTag("action_settings").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("settings_disclaimer_status").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Disclaimer Accepted").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_donate_button").assertIsDisplayed()
+        composeTestRule.onNodeWithText("PayPal Donate").assertIsDisplayed()
     }
 }

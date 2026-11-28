@@ -43,7 +43,7 @@ data class AbgResult(
     val metAcidosisVentAlert: Boolean,
     val likelyCauses: List<String>,
     val fieldActions: List<String>,
-    val pcgReference: String = "Air Methods PCG 4.3.21 (Table 4.20) & 7.33.5.2"
+    val pcgReference: String = "Blood Gas Reference (Arterial & Venous)"
 )
 
 object AbgMath {
@@ -136,7 +136,7 @@ object AbgMath {
         if (ph == null || paco2 == null || hco3 == null) return null
         if (ph < 6.5 || ph > 8.0 || paco2 <= 0.0 || hco3 <= 0.0) return null
 
-        // Reference bounds per Air Methods PCG Table 4.20 (p. 4-27) + clinical midpoints
+        // Standard arterial & venous reference bounds + clinical midpoints
         val phLow = if (sampleType == AbgSampleType.ARTERIAL) 7.35 else 7.33
         val phHigh = if (sampleType == AbgSampleType.ARTERIAL) 7.45 else 7.40
         val phMid = if (sampleType == AbgSampleType.ARTERIAL) 7.40 else 7.365
@@ -165,7 +165,7 @@ object AbgMath {
             else -> "Normal (${MedicMath.formatNumber(hco3Low, 0)}–${MedicMath.formatNumber(hco3High, 0)})"
         }
 
-        // Anion Gap = Na - Cl - HCO3 (PCG normal < 14, high-AG trigger > 16)
+        // Anion Gap = Na - Cl - HCO3 (Normal < 14, high-AG trigger > 16)
         val anionGap = if (na != null && cl != null && na > 0.0 && cl > 0.0) {
             na - cl - hco3
         } else null
@@ -173,7 +173,7 @@ object AbgMath {
         val isHighAnionGap = anionGap != null && anionGap > 14.0
         val anionGapText = anionGap?.let { ag ->
             when {
-                ag > 16.0 -> "AG ${MedicMath.formatNumber(ag, 1)} mEq/L (High — PCG >16 trigger)"
+                ag > 16.0 -> "AG ${MedicMath.formatNumber(ag, 1)} mEq/L (High — Vent Alert >16)"
                 ag > 14.0 -> "AG ${MedicMath.formatNumber(ag, 1)} mEq/L (Elevated >14)"
                 ag < 6.0 -> "AG ${MedicMath.formatNumber(ag, 1)} mEq/L (Low)"
                 else -> "AG ${MedicMath.formatNumber(ag, 1)} mEq/L (Normal <14)"
@@ -481,9 +481,9 @@ object AbgMath {
         val metAcidosisVentAlert = (primaryDisorder.contains("Metabolic Acidosis") && ph < 7.25) ||
             (anionGap != null && anionGap > 16.0)
 
-        // Tailored Air Methods PCG Field Actions
+        // Tailored Field Actions
         if (metAcidosisVentAlert) {
-            actions.add("PCG 7.33.5.2 (Metabolic Acidosis): Intubated target VE = 120 mL/kg/min, ETCO2 25–30 mmHg (NEVER < 25). Avoid APV/PRVC — use PCV+ / PC.")
+            actions.add("Metabolic Acidosis Protocol: Intubated target VE = 120 mL/kg/min, ETCO2 25–30 mmHg (NEVER < 25). Use PCV+ / SIMV+ pressure mode & titrate Pcontrol.")
         }
         if (primaryDisorder.contains("Respiratory Acidosis")) {
             actions.add("Increase alveolar minute ventilation (VE): check airway patency/DOPES, treat bronchospasm, increase RR or VT carefully; if COPD/asthma use I:E 1:4–1:6 to avoid AutoPEEP.")
@@ -495,11 +495,11 @@ object AbgMath {
             actions.add("Address volume contraction / chloride depletion (NS resuscitation if hypovolemic), check K⁺, avoid over-hyperventilating.")
         }
         if (sampleType == AbgSampleType.ARTERIAL && pfRatio != null && pfRatio < 200.0) {
-            actions.add("PCG 7.33.5.4 / 7.45.2 (ARDS Hypoxemia): Use low VT 4–6 mL/kg IBW, keep Pplat < 30 cmH2O, titrate PEEP over FiO2, consider prone positioning if P/F < 150.")
+            actions.add("ARDS Hypoxemia Protocol: Use low VT 4–6 mL/kg IBW, keep Pplat < 30 cmH2O, titrate PEEP over FiO2, consider prone positioning if P/F < 150.")
         } else if (sampleType == AbgSampleType.ARTERIAL && pao2 != null && pao2 < 60.0) {
             actions.add("Treat acute hypoxemia: increase FiO2 / PEEP, rule out pneumothorax, mainstem intubation, or pulmonary edema.")
         } else if (sampleType == AbgSampleType.ARTERIAL && pao2 != null && pao2 > 120.0) {
-            actions.add("PCG 7.33.5.1: Titrate FiO2 down to maintain SpO2 94–98% (avoid unnecessary hyperoxia).")
+            actions.add("Oxygen Wean Target: Titrate FiO2 down to maintain SpO2 94–98% (avoid unnecessary hyperoxia).")
         }
         if (sampleType == AbgSampleType.VENOUS) {
             actions.add("VBG Note: Venous pH averages ~0.03–0.05 lower and PCO2 ~4–6 mmHg higher than arterial blood.")

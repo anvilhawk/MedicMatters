@@ -7,6 +7,7 @@
     <string name="tab_gcs">GCS</string>
     <string name="tab_abg">ABG</string>
     <string name="tab_vent">Vent</string>
+    <string name="tab_ysite">Y-Site</string>
     <string name="disclaimer_title">Clinical Reference Notice</string>
     <string name="disclaimer_body">MedicCalc is a clinical reference and educational calculation aid for EMS professionals. Always verify all medication concentrations, drop factors, cylinder pressures, and patient dosing against your local medical direction protocols and original vial labels prior to administration.</string>
     <string name="action_got_it">Understood</string>
@@ -16,4 +17,17 @@
     <string name="open_clinical_info">Clinical Formula Reference</string>
     <string name="open_protocol_settings">Protocol Settings</string>
     <string name="settings_title">Protocol Settings</string>
+    <string name="open_appearance_settings">Appearance and Color Scheme</string>
+    <string name="startup_disclaimer_title">Clinical Disclaimer</string>
+    <string name="startup_disclaimer_subtitle">Read before using MedicCalc</string>
+    <string name="startup_disclaimer_calc_only">This app is provided for calculation assistance and reference only. It is not medical advice and does not replace your clinical judgment, training, or local medical direction protocols.</string>
+    <string name="startup_disclaimer_double_check">Always independently double-check every calculation, medication concentration, drip rate, dose, and ventilator setting against original vial labels and official protocols prior to patient care.</string>
+    <string name="startup_disclaimer_liability">The developer takes zero responsibility or liability for any errors, omissions, or clinical outcomes resulting from this application. By continuing, you agree that you use this app entirely at your own risk.</string>
+    <string name="startup_disclaimer_never_show">Do not show this disclaimer again</string>
+    <string name="startup_disclaimer_accept">I Understand &amp; Accept</string>
+    <string name="settings_disclaimer_accepted">Disclaimer Accepted</string>
+    <string name="settings_disclaimer_review">Disclaimer</string>
+    <string name="settings_tap_to_review">Tap to review</string>
+    <string name="settings_support_developer">Support Developer</string>
+    <string name="settings_donate_paypal">PayPal Donate</string>
 </resources>

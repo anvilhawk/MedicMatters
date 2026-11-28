@@ -43,6 +43,7 @@ import com.example.domain.MedicMath
 import com.example.domain.PatientSex
 import com.example.domain.VentMath
 import com.example.domain.VentMechanicsScenario
+import com.example.domain.VentPressureMode
 import com.example.domain.VentStrategy
 import com.example.domain.VentSubMode
 import com.example.ui.VentUiState
@@ -59,6 +60,7 @@ import com.example.ui.theme.LocalClinicalStatusColors
 fun VentScreen(
     state: VentUiState,
     onSubModeChange: (VentSubMode) -> Unit,
+    onPressureModeChange: (VentPressureMode) -> Unit,
     onStrategyChange: (VentStrategy) -> Unit,
     onUseDirectWeightChange: (Boolean) -> Unit,
     onSexChange: (PatientSex) -> Unit,
@@ -99,6 +101,7 @@ fun VentScreen(
         if (state.subMode == VentSubMode.SETUP) {
             VentSetupContent(
                 state = state,
+                onPressureModeChange = onPressureModeChange,
                 onStrategyChange = onStrategyChange,
                 onUseDirectWeightChange = onUseDirectWeightChange,
                 onSexChange = onSexChange,
@@ -135,6 +138,7 @@ fun VentScreen(
 @Composable
 private fun VentSetupContent(
     state: VentUiState,
+    onPressureModeChange: (VentPressureMode) -> Unit,
     onStrategyChange: (VentStrategy) -> Unit,
     onUseDirectWeightChange: (Boolean) -> Unit,
     onSexChange: (PatientSex) -> Unit,
@@ -185,8 +189,9 @@ private fun VentSetupContent(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                VentSpecLine("VT Range", "${setup.vtRangeLowMl}–${setup.vtRangeHighMl} mL (${MedicMath.formatNumber(setup.strategy.vtLowMlPerKg, 0)}–${MedicMath.formatNumber(setup.strategy.vtHighMlPerKg, 0)} mL/kg)")
+                VentSpecLine("VT Goal", "${setup.vtRangeLowMl}–${setup.vtRangeHighMl} mL (${MedicMath.formatNumber(setup.strategy.vtLowMlPerKg, 0)}–${MedicMath.formatNumber(setup.strategy.vtHighMlPerKg, 0)} mL/kg)")
                 VentSpecLine("Min VE Rule", setup.minVeLabel)
+                VentSpecLine("Pressure Set", setup.pressureSettingGuidance)
                 VentSpecLine("Mode", setup.strategy.modeGuidance)
                 VentSpecLine("PEEP / I:E", "${setup.strategy.defaultPeep}  |  I:E ${setup.strategy.defaultIe}")
                 VentSpecLine("ETCO2 Goal", setup.strategy.etco2Target)
@@ -197,8 +202,20 @@ private fun VentSetupContent(
         }
     }
 
-    // Protocol Strategy Selector
-    ClinicalSectionCard(title = "Air Methods PCG Ventilation Strategy") {
+    // Pressure Mode & Strategy Selector
+    ClinicalSectionCard(title = "Pressure Mode & Ventilation Strategy") {
+        SegmentedChoiceRow(
+            options = VentPressureMode.entries,
+            selected = state.pressureMode,
+            onSelect = onPressureModeChange,
+            labelProvider = { it.label },
+            testTagPrefix = "vent_pressure_mode"
+        )
+        Text(
+            text = state.pressureMode.summary,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -356,7 +373,7 @@ private fun VentSetupContent(
         }
     }
 
-    // Pediatric & Infant Vent Card Reference (Air Methods Form 5805-CS)
+    // Pediatric & Infant Vent Card Reference
     PedsVentReferenceCard(autoExpand = state.strategy == VentStrategy.PEDIATRIC)
 
     Spacer(modifier = Modifier.height(8.dp))
@@ -395,9 +412,9 @@ private fun PedsVentReferenceCard(autoExpand: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .testTag("vent_peds_card"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -412,7 +429,7 @@ private fun PedsVentReferenceCard(autoExpand: Boolean) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "AIR METHODS FORM 5805-CS",
+                        text = "PEDIATRIC VENT REFERENCE",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = JetBrainsMonoFontFamily
                         ),

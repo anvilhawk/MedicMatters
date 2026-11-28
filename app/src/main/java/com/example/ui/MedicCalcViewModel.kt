@@ -1,14 +1,17 @@
 package com.example.ui
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ui.theme.AppColorScheme
 import com.example.data.ProtocolDatabase
 import com.example.data.ProtocolRepository
 import com.example.domain.AbgMath
 import com.example.domain.AbgPreset
 import com.example.domain.AbgResult
 import com.example.domain.AbgSampleType
+import com.example.domain.AgencyProfile
 import com.example.domain.DoseRateUnit
 import com.example.domain.DripMode
 import com.example.domain.DripPreset
@@ -25,6 +28,7 @@ import com.example.domain.MedicationUnit
 import com.example.domain.OxygenCylinder
 import com.example.domain.OxygenResult
 import com.example.domain.PatientSex
+import com.example.domain.ProfileSeedSource
 import com.example.domain.ProtocolDoseValidation
 import com.example.domain.SyringePreset
 import com.example.domain.SyringeResult
@@ -32,10 +36,16 @@ import com.example.domain.TimeUnit
 import com.example.domain.VentMath
 import com.example.domain.VentMechanicsResult
 import com.example.domain.VentMechanicsScenario
+import com.example.domain.VentPressureMode
 import com.example.domain.VentSetupResult
 import com.example.domain.VentStrategy
 import com.example.domain.VentSubMode
 import com.example.domain.WeightUnit
+import com.example.domain.YsiteCategory
+import com.example.domain.YsiteCheckResult
+import com.example.domain.YsiteDrug
+import com.example.domain.YsiteMath
+import com.example.domain.YsiteQuickPair
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -231,6 +241,7 @@ data class AbgUiState(
 
 data class VentUiState(
     val subMode: VentSubMode = VentSubMode.SETUP,
+    val pressureMode: VentPressureMode = VentPressureMode.PCV_PLUS,
     val strategy: VentStrategy = VentStrategy.NORMAL,
     val useDirectWeight: Boolean = false,
     val sex: PatientSex = PatientSex.MALE,
@@ -282,7 +293,8 @@ data class VentUiState(
             strategy = strategy,
             weightKg = effectiveWeightKg,
             weightSourceLabel = weightSourceLabel,
-            customVtMlPerKg = targetVtMlPerKg.toDoubleOrNull()
+            customVtMlPerKg = targetVtMlPerKg.toDoubleOrNull(),
+            pressureMode = pressureMode
         )
 
     val mechanicsResult: VentMechanicsResult
@@ -302,33 +314,125 @@ data class VentUiState(
         )
 }
 
+data class YsiteUiState(
+    val selectedDrugIds: List<String> = listOf("norepinephrine", "vasopressin"),
+    val searchQuery: String = "",
+    val selectedCategory: YsiteCategory = YsiteCategory.ALL
+) {
+    val result: YsiteCheckResult
+        get() = YsiteMath.evaluateSelection(selectedDrugIds)
+
+    val filteredDrugs: List<YsiteDrug>
+        get() {
+            val query = searchQuery.trim()
+            return YsiteMath.DRUGS.filter { drug ->
+                val matchesCategory = selectedCategory == YsiteCategory.ALL || drug.category == selectedCategory
+                val matchesQuery = query.isEmpty() ||
+                    drug.name.contains(query, ignoreCase = true) ||
+                    drug.category.label.contains(query, ignoreCase = true)
+                matchesCategory && matchesQuery
+            }
+        }
+}
+
 data class MedicCalcUiState(
     val activeTab: MedicTab = MedicTab.DRIP,
     val isNightMode: Boolean = true,
+    val colorScheme: AppColorScheme = AppColorScheme.EMS_CLASSIC,
+    val disclaimerPermanentlyAccepted: Boolean = false,
+    val showStartupDisclaimer: Boolean = true,
     val showFormulaDialog: Boolean = false,
     val showSettings: Boolean = false,
+    val profiles: List<AgencyProfile> = emptyList(),
+    val activeProfile: AgencyProfile? = null,
     val drip: DripUiState = DripUiState(),
     val oxygen: OxygenUiState = OxygenUiState(),
     val syringe: SyringeUiState = SyringeUiState(),
     val ibw: IbwUiState = IbwUiState(),
     val gcs: GcsUiState = GcsUiState(),
     val abg: AbgUiState = AbgUiState(),
-    val vent: VentUiState = VentUiState()
+    val vent: VentUiState = VentUiState(),
+    val ysite: YsiteUiState = YsiteUiState()
 )
 
 class MedicCalcViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val repository = ProtocolRepository(
         context = application,
         dao = ProtocolDatabase.getInstance(application).protocolDao()
     )
 
-    private val _uiState = MutableStateFlow(MedicCalcUiState())
+    private val _uiState = MutableStateFlow(
+        run {
+            val suppressed = prefs.getBoolean(KEY_DISCLAIMER_SUPPRESSED, false)
+            MedicCalcUiState(
+                isNightMode = prefs.getBoolean(KEY_NIGHT_MODE, true),
+                colorScheme = AppColorScheme.fromName(prefs.getString(KEY_COLOR_SCHEME, null)),
+                disclaimerPermanentlyAccepted = suppressed,
+                showStartupDisclaimer = !suppressed
+            )
+        }
+    )
     val uiState: StateFlow<MedicCalcUiState> = _uiState.asStateFlow()
+    private var lastAppliedProfile: AgencyProfile? = null
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             repository.ensureSeeded()
+        }
+        viewModelScope.launch {
+            repository.profiles.collect { profileList ->
+                _uiState.update { it.copy(profiles = profileList) }
+            }
+        }
+        viewModelScope.launch {
+            repository.activeProfile.collect { profile ->
+                if (profile != null) {
+                    val prev = lastAppliedProfile
+                    val profileSwitched = prev != null && prev.id != profile.id
+                    val settingsChanged = prev == null ||
+                        prev.id != profile.id ||
+                        prev.defaultDropFactor != profile.defaultDropFactor ||
+                        prev.safeResidualPsi != profile.safeResidualPsi ||
+                        prev.defaultOxygenCylinder != profile.defaultOxygenCylinder ||
+                        prev.defaultWeightUnit != profile.defaultWeightUnit ||
+                        prev.defaultVentPressureMode != profile.defaultVentPressureMode ||
+                        prev.defaultVentVtMlPerKg != profile.defaultVentVtMlPerKg
+
+                    lastAppliedProfile = profile
+                    _uiState.update { state ->
+                        if (!settingsChanged) {
+                            state.copy(activeProfile = profile)
+                        } else {
+                            state.copy(
+                                activeProfile = profile,
+                                drip = state.drip.copy(
+                                    dropFactor = profile.defaultDropFactor,
+                                    isCustomDropFactor = false,
+                                    weightUnit = profile.defaultWeightUnit,
+                                    selectedPresetId = if (profileSwitched) null else state.drip.selectedPresetId,
+                                    selectedPresetName = if (profileSwitched) "Generic" else state.drip.selectedPresetName
+                                ),
+                                oxygen = state.oxygen.copy(
+                                    cylinder = profile.defaultOxygenCylinder,
+                                    safeResidualPsi = profile.safeResidualPsi
+                                ),
+                                syringe = state.syringe.copy(
+                                    weightUnit = profile.defaultWeightUnit,
+                                    selectedPresetId = if (profileSwitched) null else state.syringe.selectedPresetId,
+                                    selectedPresetName = if (profileSwitched) "Generic" else state.syringe.selectedPresetName
+                                ),
+                                vent = state.vent.copy(
+                                    pressureMode = profile.defaultVentPressureMode,
+                                    targetVtMlPerKg = MedicMath.formatNumber(profile.defaultVentVtMlPerKg, 0)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
         }
         viewModelScope.launch {
             repository.dripProtocols.collect { list ->
@@ -371,7 +475,31 @@ class MedicCalcViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun toggleNightMode() {
-        _uiState.update { it.copy(isNightMode = !it.isNightMode) }
+        setNightMode(!_uiState.value.isNightMode)
+    }
+
+    fun setNightMode(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NIGHT_MODE, enabled).apply()
+        _uiState.update { it.copy(isNightMode = enabled) }
+    }
+
+    fun setColorScheme(scheme: AppColorScheme) {
+        prefs.edit().putString(KEY_COLOR_SCHEME, scheme.name).apply()
+        _uiState.update { it.copy(colorScheme = scheme) }
+    }
+
+    fun acceptStartupDisclaimer(neverShowAgain: Boolean) {
+        prefs.edit().putBoolean(KEY_DISCLAIMER_SUPPRESSED, neverShowAgain).apply()
+        _uiState.update {
+            it.copy(
+                disclaimerPermanentlyAccepted = neverShowAgain,
+                showStartupDisclaimer = false
+            )
+        }
+    }
+
+    fun openStartupDisclaimer() {
+        _uiState.update { it.copy(showStartupDisclaimer = true) }
     }
 
     fun setShowFormulaDialog(show: Boolean) {
@@ -436,6 +564,31 @@ class MedicCalcViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch(Dispatchers.IO) {
             repository.resetToDefaults()
+        }
+    }
+
+    // --- Agency Profile Actions ---
+    fun switchProfile(profileId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.switchProfile(profileId)
+        }
+    }
+
+    fun createProfile(profile: AgencyProfile, seedSource: ProfileSeedSource) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.createProfile(profile, seedSource)
+        }
+    }
+
+    fun updateProfile(profile: AgencyProfile) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateProfile(profile)
+        }
+    }
+
+    fun deleteProfile(profileId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteProfile(profileId)
         }
     }
 
@@ -1043,6 +1196,10 @@ class MedicCalcViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(vent = it.vent.copy(subMode = subMode)) }
     }
 
+    fun setVentPressureMode(pressureMode: VentPressureMode) {
+        _uiState.update { it.copy(vent = it.vent.copy(pressureMode = pressureMode)) }
+    }
+
     fun setVentStrategy(strategy: VentStrategy) {
         _uiState.update { state ->
             val current = state.vent
@@ -1220,6 +1377,49 @@ class MedicCalcViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(vent = it.vent.copy(p01 = clean, selectedScenarioName = null)) }
     }
 
+    // --- Y-Site Actions ---
+    fun toggleYsiteDrug(drugId: String) {
+        _uiState.update { state ->
+            val current = state.ysite.selectedDrugIds
+            val updated = if (drugId in current) {
+                current - drugId
+            } else {
+                (current + drugId).takeLast(5)
+            }
+            state.copy(ysite = state.ysite.copy(selectedDrugIds = updated))
+        }
+    }
+
+    fun removeYsiteDrug(drugId: String) {
+        _uiState.update { state ->
+            state.copy(ysite = state.ysite.copy(selectedDrugIds = state.ysite.selectedDrugIds - drugId))
+        }
+    }
+
+    fun applyYsiteQuickPair(quickPair: YsiteQuickPair) {
+        _uiState.update {
+            it.copy(ysite = it.ysite.copy(selectedDrugIds = quickPair.drugIds))
+        }
+    }
+
+    fun clearYsiteSelection() {
+        _uiState.update {
+            it.copy(ysite = it.ysite.copy(selectedDrugIds = emptyList(), searchQuery = ""))
+        }
+    }
+
+    fun setYsiteSearchQuery(query: String) {
+        _uiState.update {
+            it.copy(ysite = it.ysite.copy(searchQuery = query.take(40)))
+        }
+    }
+
+    fun setYsiteCategory(category: YsiteCategory) {
+        _uiState.update {
+            it.copy(ysite = it.ysite.copy(selectedCategory = category))
+        }
+    }
+
     fun clearActiveTab() {
         _uiState.update { state ->
             when (state.activeTab) {
@@ -1290,6 +1490,9 @@ class MedicCalcViewModel(application: Application) : AndroidViewModel(applicatio
                         )
                     }
                 )
+                MedicTab.YSITE -> state.copy(
+                    ysite = state.ysite.copy(selectedDrugIds = emptyList(), searchQuery = "")
+                )
             }
         }
     }
@@ -1325,5 +1528,12 @@ class MedicCalcViewModel(application: Application) : AndroidViewModel(applicatio
         val isNegative = trimmed.startsWith("-")
         val digits = sanitizeDecimal(trimmed.removePrefix("-"))
         return if (isNegative) "-$digits" else digits
+    }
+
+    companion object {
+        private const val PREFS_NAME = "medic_calc_protocol_prefs"
+        private const val KEY_NIGHT_MODE = "pref_night_mode"
+        private const val KEY_COLOR_SCHEME = "pref_color_scheme"
+        private const val KEY_DISCLAIMER_SUPPRESSED = "pref_disclaimer_suppressed"
     }
 }
