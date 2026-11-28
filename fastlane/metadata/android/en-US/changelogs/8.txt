@@ -1,0 +1,6 @@
+Initial F-Droid release of MedicCalc v8.0:
+- Multi-agency protocol profiles with customizable drip and syringe formularies
+- IV Drip, Oxygen Tank, Syringe/Vial, Devine IBW, and GCS calculators
+- Arterial/Venous Blood Gas (ABG/VBG) interpreter and Mechanical Ventilator assistant
+- Multi-drug IV Y-Site compatibility checker
+- Daylight and Night Shift clinical color schemes

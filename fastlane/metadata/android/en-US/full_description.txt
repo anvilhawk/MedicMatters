@@ -1,0 +1,15 @@
+MedicCalc is a 100% offline clinical field calculator and reference utility built for paramedics, EMTs, flight clinicians, and critical care transport teams.
+
+Features:
+
+* IV Drip Rate Calculator: Compute macro- and micro-drip rates (gtt/min, gtt/15 sec, mL/hr, and sec/drop) for volume/time infusions and weight-based or fixed-rate medication infusions (mcg/kg/min, mcg/kg/hr, mcg/min, mg/min, mg/hr, units/min, units/hr). Includes customizable drop factors, visual drip pacing, tap-rate synchronization, and protocol dose range alerts.
+* Oxygen Tank Duration: Calculate usable and total remaining minutes and liters for D, Jumbo D, E, M, G, and H/K oxygen cylinders with configurable safe residual pressure reserves.
+* Syringe & Vial Dosing: Determine exact draw volumes (mL), concentrations, recommended syringe sizes, and vial counts for weight-based (kg/lbs) and fixed bolus medications.
+* Ideal Body Weight (IBW): Calculate Devine formula IBW from height (ft/in or cm) and sex alongside lung-protective tidal volume ranges (6-8 mL/kg), with one-tap weight transfer to Drip, Syringe, and Ventilator calculators.
+* Glasgow Coma Scale (GCS): Rapid Eye, Verbal, and Motor scoring (3-15) with impairment severity classification and GCS <= 8 airway protection alerts.
+* Blood Gas Interpreter (ABG / VBG): Analyze arterial and venous blood gases with acid-base disorder identification, Winter's formula compensation, anion gap, delta-delta ratio, PaO2/FiO2 oxygenation assessment, and quick clinical presets.
+* Mechanical Ventilator Assistant: Generate IBW-based initial ventilator parameters (PCV+ and SIMV+) across normal lung, metabolic acidosis, ARDS, obstructive airway, perfusion-limited shock (PLV), TBI/neuro, and pediatric strategies, plus bedside respiratory mechanics troubleshooting (Cstat, Rinsp, RCexp, driving pressure, and AutoPEEP).
+* IV Y-Site Compatibility: Check multi-drug compatibility across vasopressors, sedatives and RSI agents, cardiac infusions, resuscitation medications, blood products, and IV carrier fluids.
+* Customizable Agency Profiles: Create and switch between multiple EMS agency profiles stored locally on-device, customize default drip and syringe formularies, and choose between daylight and night-shift color themes.
+
+Disclaimer: MedicCalc is an educational and calculation reference aid only. It does not provide medical advice and does not replace clinical judgment or local medical direction protocols. Always verify every calculation, concentration, and dose against original medication labels and official agency protocols before patient care.

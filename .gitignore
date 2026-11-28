@@ -14,5 +14,9 @@
 .externalNativeBuild
 .cxx
 local.properties
-.env
 debug.keystore
+*.jks
+*.keystore
+*.apk
+RELEASE_KEYSTORE_CREDENTIALS.txt
+gradle/wrapper/gradle-wrapper.jar
